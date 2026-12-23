@@ -1,0 +1,9 @@
+{
+  "hosts": {
+    "Zabbix server": "Zabbix server",
+    "WEB-SRV": "WEB-SRV",
+    "WIN-CLIENT": "WIN-CLIENT",
+    "pfSense Firewall": "pfSense Firewall"
+  },
+  "media_types": {}
+}

@@ -1,0 +1,14 @@
+{
+  "manifest_version": 2.0,
+  "id": "securitylab-native-ai",
+  "name": "AI Analysis - Security Lab",
+  "version": "1.4",
+  "namespace": "NativeAI",
+  "description": "Local AI analysis of Zabbix monitoring data",
+  "actions": {
+    "securitylab.ai.view": {"class":"ConsoleView", "view":"securitylab.ai"},
+    "securitylab.ai.prepare": {"class":"ConsolePrepare", "view":"securitylab.ai"},
+    "securitylab.ai.execute": {"class":"ConsoleExecute", "view":"securitylab.ai"}
+  },
+  "assets": {"js":["native-ai.js"]}
+}

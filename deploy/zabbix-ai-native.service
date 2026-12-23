@@ -1,0 +1,25 @@
+[Unit]
+Description=NativeAI bridge for Zabbix
+After=network.target apache2.service
+
+[Service]
+Type=simple
+User=zbxlab
+Group=www-data
+WorkingDirectory=/home/zbxlab/zabbix-ai-lab
+ExecStart=/home/zbxlab/zabbix-ai-lab/.venv/bin/python -B native_ai_bridge.py
+RuntimeDirectory=zabbix-ai-native
+RuntimeDirectoryMode=2750
+UMask=0077
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=200s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/zbxlab/zabbix-ai-lab
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}{% from 'macros.html' import stat with context %}
+{% block body %}
+<p class="intro">Chọn chế độ để thu thập và kiểm tra dữ liệu bằng Analysis Service. Bước này không gửi yêu cầu tới DeepSeek, không ghi kết quả mới vào SQLite và không thay đổi cấu hình Zabbix.</p>
+<section class="panel"><h2>Yêu cầu phân tích</h2>
+<form class="filters" method="post" action="{{ url_for('preview_request') }}">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Chế độ<select name="mode" required><option value="" disabled{% if not selected %} selected{% endif %}>Chọn chế độ</option>{% for mode,label in modes.items() %}<option value="{{ mode }}"{% if mode==selected %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>Event ID (chỉ dành cho Sự cố)<input name="event_id" inputmode="numeric" pattern="[0-9]*" maxlength="20" value="{{ event_id }}" placeholder="Ví dụ: 304"></label><button type="submit">Chuẩn bị dữ liệu</button></form>
+<p class="muted">Để trống Event ID khi chọn Hệ thống hoặc Xu hướng. Chỉ thao tác chủ động mới thu thập dữ liệu; tải trang Tổng quan hoặc Lịch sử không thu thập.</p>
+{% if error %}<p class="notice bad" role="alert">{{ error }}</p>{% endif %}
+</section>
+{% if data %}
+{% set labels={'reused':'Có kết quả hợp lệ đã lưu','duplicate_blocked':'Yêu cầu trùng bị chặn','paid_disabled':'Chưa cho phép gửi API','admitted':'Đủ điều kiện xét duyệt tại thời điểm kiểm tra','pricing_review_required':'Cần kiểm tra lại biểu giá','reconciliation_required':'Cần đối soát nhật ký và ngân sách','policy_limit':'Vượt giới hạn chính sách','cooldown':'Chưa hết thời gian nghỉ','budget_blocked':'Vượt hạn mức ngân sách'} %}
+<section class="panel"><div class="section-head"><h2>Dữ liệu đã chuẩn bị</h2><span class="status good">Chưa gửi AI</span></div>
+<div class="stats">{{ stat('Bằng chứng',data.plan.evidence|num) }}{{ stat('Prompt bytes',data.plan.prompt_bytes|num) }}{{ stat('Phiên bản prompt',data.plan.prompt_version) }}{{ stat('Max output tokens',data.plan.settings.max_tokens|num) }}</div>
+<dl class="meta"><dt>Chế độ</dt><dd>{{ modes[data.plan.mode] }}</dd><dt>Phạm vi</dt><dd>{{ scopes[data.plan.analysis_scope] }}</dd><dt>Thu thập lúc</dt><dd>{{ data.plan.collected_at|moment }}</dd>{% if data.plan.event_id %}<dt>Event ID</dt><dd>{{ data.plan.event_id }}</dd><dt>Thời điểm sự kiện</dt><dd>{{ data.plan.event_time|moment }}</dd>{% endif %}<dt>Model</dt><dd>{{ data.plan.settings.model }}</dd><dt>Reasoning effort</dt><dd>{{ data.plan.settings.effort }}</dd><dt>Request SHA-256</dt><dd>{{ data.plan.request_sha256 }}</dd></dl></section>
+<section class="panel"><h2>Kiểm tra chính sách</h2><p class="notice">{{ labels.get(data.actual,data.actual) }} ({{ data.actual }})</p>
+{% if data.run_id %}<a class="primary" href="{{ url_for('detail',run_id=data.run_id) }}">Mở kết quả đã lưu</a>{% endif %}
+{% if data.previous_state %}<p>Trạng thái yêu cầu trước: {{ data.previous_state }}</p>{% endif %}
+{% if data.simulation %}<p><strong>Xét duyệt giả định:</strong> {{ labels.get(data.simulation,data.simulation) }} ({{ data.simulation }}).</p><p class="muted">Giả định quyền API được bật trong tương lai; không phải phê duyệt gửi. Điều kiện phải được kiểm tra lại trước khi gọi API.</p>{% endif %}
+<div class="stats">{{ stat('Chi phí đã biết (ước tính)',data.known_cost|usd) }}{{ stat('Dự trù tối đa nếu gọi',data.reservation|usd) }}{{ stat('Hạn mức chặn cục bộ',data.hard_limit|usd) }}</div>
+{% if data.projected_soft_warning %}<p class="notice bad">Khoản dự trù sẽ chạm ngưỡng cảnh báo chi phí.</p>{% endif %}{% if not data.estimate_complete %}<p class="notice bad">Có lượt chưa xác định chi phí; không thể kết luận còn đủ ngân sách.</p>{% endif %}
+<p class="muted">Dự trù tối đa theo giới hạn model, không phải chi phí thực tế. Không có khoản giữ chỗ nào được ghi ở bước chuẩn bị. Yêu cầu chỉ dùng để kiểm tra và không được lưu để gửi lại.</p>
+</section>{% endif %}
+{% endblock %}

@@ -1,0 +1,21 @@
+[Unit]
+Description=Zabbix AI Lab v3 - 3-Level Incident Response & Undo Engine (localhost only)
+After=network.target zabbix-server.service
+
+[Service]
+Type=simple
+User=zbxlab
+Group=zbxlab
+WorkingDirectory=/home/zbxlab/zabbix-ai-lab
+Environment=PYTHONPATH=/home/zbxlab/zabbix-ai-lab
+ExecStart=/home/zbxlab/zabbix-ai-lab/.venv/bin/python -B /home/zbxlab/zabbix-ai-lab/response_v3/server.py serve
+UMask=0077
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/home/zbxlab/zabbix-v3-state
+
+[Install]
+WantedBy=multi-user.target

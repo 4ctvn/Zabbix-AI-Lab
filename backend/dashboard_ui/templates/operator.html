@@ -1,0 +1,73 @@
+{% extends 'base.html' %}{% from 'macros.html' import status,stat with context %}
+{% block body %}
+<p class="intro">Phân tích dữ liệu giám sát Zabbix bằng DeepSeek. Kết quả AI hỗ trợ kiểm tra sự cố; không tự thay đổi cấu hình hoặc xử lý thiết bị.</p>
+<section class="panel"><h2>Yêu cầu phân tích</h2>
+<form class="filters" method="post" action="{{ url_for('preview_request') }}">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Chức năng<select name="mode" required><option value="" disabled{% if not selected %} selected{% endif %}>Chọn chức năng</option>{% for mode,label in modes.items() %}<option value="{{ mode }}"{% if selected==mode %} selected{% endif %}>Phân tích {{ label|lower }}</option>{% endfor %}</select></label>
+<label>Event ID (nếu phân tích sự cố)<input name="event_id" inputmode="numeric" pattern="[0-9]*" maxlength="20" value="{{ event_id }}" placeholder="Ví dụ: 304"></label><button type="submit">Chuẩn bị phân tích</button></form>
+<p class="muted">Để trống Event ID khi chọn hệ thống hoặc xu hướng. Bước chuẩn bị chưa gửi AI.</p>
+{% if error %}<p class="notice bad" role="alert">{{ error }}</p>{% endif %}</section>
+{% if data %}
+<section class="panel"><h2>Yêu cầu đã chuẩn bị</h2>
+<p>Phân tích {{ modes[data.plan.mode]|lower }}{% if data.plan.event_id %} · Event {{ data.plan.event_id }} · {{ data.plan.event_time|moment }}{% endif %}. {% if data.plan.collected_at %}Thu thập: {{ data.plan.collected_at|moment }}.{% endif %} {{ data.plan.evidence|num }} bản ghi bằng chứng.</p>
+{% if data.run_id %}<p class="notice">Đã có kết quả phù hợp. Xem lại không tốn thêm phí API.</p><a class="primary" href="{{ url_for('operator_result',run_id=data.run_id) }}">Xem kết quả phân tích</a>
+{% elif data.confirmation %}<p class="notice">Yêu cầu đủ điều kiện tại thời điểm chuẩn bị. Hệ thống kiểm tra lại ngân sách trước khi gửi.</p>
+{% if data.projected_soft_warning %}<p class="notice bad">Dự trù sẽ chạm ngưỡng cảnh báo ngân sách.</p>{% endif %}
+<form method="post" action="{{ url_for('execute_request') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="confirmation" value="{{ data.confirmation }}"><p><label><input type="checkbox" name="approve" value="yes" required> Tôi đồng ý gửi dữ liệu đã chuẩn bị đến DeepSeek và phát sinh chi phí API.</label></p><button type="submit">Phân tích bằng AI</button></form><p class="muted">Dự trù tối đa theo chính sách: {{ data.reservation|usd }} (không phải phí thực trả). Xác nhận trong 2 phút. Không tự gửi lại nếu lỗi.</p>
+{% elif not data.policy_enabled and data.actual=='paid_disabled' %}<p class="notice">Gọi API mới đang tắt theo chính sách. Bạn vẫn có thể xem các kết quả đã lưu.</p>
+{% else %}<p class="notice bad">Yêu cầu chưa đủ điều kiện gửi. Xem chi tiết kiểm tra hoặc lịch sử.</p>{% endif %}
+<details class="data-detail"><summary>Chi tiết kỹ thuật và kiểm soát chi phí</summary><dl class="meta"><dt>Trạng thái</dt><dd>{{ data.actual }}{% if data.simulation %} / {{ data.simulation }} (xét duyệt giả định){% endif %}</dd><dt>Model / phiên bản prompt</dt><dd>{{ data.plan.settings.model }} / {{ data.plan.prompt_version }}</dd><dt>Prompt bytes</dt><dd>{{ data.plan.prompt_bytes|num }}</dd><dt>Token đầu ra tối đa</dt><dd>{{ data.plan.settings.max_tokens|num }}</dd><dt>Chi phí đã biết (ước tính)</dt><dd>{{ data.known_cost|usd }}</dd><dt>Dự trù tối đa</dt><dd>{{ data.reservation|usd }}</dd><dt>Hạn mức chặn</dt><dd>{{ data.hard_limit|usd }}</dd><dt>Request SHA-256</dt><dd>{{ data.plan.request_sha256 }}</dd></dl><p class="muted">Dự trù tối đa không phải chi phí thực trả.</p></details></section>
+{% endif %}
+{% if result %}
+<section class="panel"><div class="section-head"><h2>Kết quả phân tích {{ modes[result.mode]|lower }}</h2>{{ status(result) }}</div><p class="muted">Phân tích lúc {{ result.analyzed_at|moment }} · {% if result.mode=='incident' %}Sự kiện lúc {{ result.metadata.event_time|moment }}{% else %}Thu thập lúc {{ result.collected_at|moment }}{% endif %}</p>
+{% if result.usable %}
+<h3>Tổng quan từ dữ liệu giám sát</h3>
+
+{% if result.mode=='incident' and result.incident %}
+<p>Zabbix ghi nhận sự kiện {{ result.event_id }}
+với mức độ {{ result.incident.severity_label or result.incident.severity }}
+vào {{ result.metadata.event_time|moment }}.</p>
+
+<p>{% if result.metadata.recovery_time %}
+Có bản ghi kết thúc cảnh báo lúc {{ result.metadata.recovery_time|moment }}.
+Chưa thể từ đó kết luận nguyên nhân đã được xử lý.
+{% else %}
+Chưa có thời điểm kết thúc được ghi nhận trong dữ liệu này.
+{% endif %}</p>
+
+{% elif result.mode=='system' and result.summary %}
+<p>Phạm vi báo cáo gồm {{ result.summary.host_count }} thiết bị.
+Tại thời điểm thu thập, Zabbix ghi nhận
+{{ result.summary.problem_counts.active_problems }} sự cố đang được giám sát,
+{{ result.summary.problem_counts.unmonitored_problems }} bản ghi sự cố không còn được giám sát
+và {{ result.summary.problem_counts.unverified_problems }} bản ghi chưa xác minh.
+Lịch sử gồm {{ result.summary.recent_event_count }} sự kiện.</p>
+
+{% elif result.mode=='trend' and result.summary %}
+<p>Trong {{ result.summary.forecast_pairs }} cặp chỉ số và dự báo,
+có {{ result.summary.prediction_eligible_pairs }} cặp đủ điều kiện diễn giải
+tại thời điểm thu thập.
+Có {{ result.summary.matched_backtest_samples }} mẫu ghép để đánh giá sai số
+và {{ result.summary.invalid_history_forecasts }} giá trị dự báo lịch sử không hợp lệ.
+Số cặp đủ điều kiện không phải tỷ lệ chính xác của dự báo.</p>
+{% endif %}
+
+<h3>Phân tích và đánh giá của AI</h3>
+{% for item in result.findings %}
+<p>{{ item.text }}</p>
+{% endfor %}
+
+<h3>Hướng kiểm tra và xử lý</h3>
+{% for item in result.recommendations %}
+<p>{{ item.text }}</p>
+{% else %}
+<p>Không có đề xuất bổ sung trong báo cáo này.</p>
+{% endfor %}
+<p class="muted">Nhận định thuộc dữ liệu tại thời điểm thu thập. Kiểm tra tự động không bảo đảm mọi nhận định đều đúng.</p>
+{% else %}<p class="notice bad">Kết quả không đạt kiểm tra, không sử dụng làm nhận định vận hành. {{ result.validation_error or '' }}</p>{% endif %}
+<a href="{{ url_for('detail',run_id=result.run_id) }}">Xem dữ kiện, bằng chứng và thông số kỹ thuật đầy đủ</a></section>
+{% endif %}
+<section><h2>Kết quả gần nhất đã qua kiểm tra</h2><div class="mode-grid">{% for mode,label in modes.items() %}{% set r=latest[mode] %}<article class="panel mode-card"><h3>Phân tích {{ label|lower }}</h3>{% if r %}<p>{{ r.analyzed_at|moment }}{% if r.event_id %}<br>Event {{ r.event_id }}{% endif %}</p><a href="{{ url_for('operator_result',run_id=r.run_id) }}">Xem kết quả</a>{% else %}<p>Chưa có kết quả.</p>{% endif %}</article>{% endfor %}</div></section>
+<p class="muted">API mới: {{ 'Cho phép theo chính sách và xác nhận' if cost.paid_calls_enabled else 'Tắt' }} · <a href="{{ url_for('budget_page') }}">Ngân sách</a> · <a href="{{ url_for('history') }}">Lịch sử phân tích</a></p>
+{% endblock %}
