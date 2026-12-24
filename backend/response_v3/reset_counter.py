@@ -1,4 +1,4 @@
-"""Manual lab demo helper: reset L2 repeat-offense counter without deleting any audit ledger history."""
+"""Reset the L2 counter while preserving the audit log."""
 import argparse
 import json
 import sys
@@ -39,7 +39,7 @@ def reset_counters(scenarios: list[str], *, state_dir: Path | None = None, send_
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Đặt lại bộ đếm tái phạm Cấp 2 cho thực nghiệm (giữ nguyên toàn bộ lịch sử SQLite).")
+    parser = argparse.ArgumentParser(description="Đặt lại bộ đếm tái phạm Cấp 2 và giữ nguyên lịch sử SQLite.")
     parser.add_argument("scenarios", nargs="+", choices=["dos", "rdp", "defender", "all"])
     args = parser.parse_args()
     res = reset_counters(args.scenarios)

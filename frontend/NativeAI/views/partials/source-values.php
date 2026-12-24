@@ -46,7 +46,7 @@ if ($kind === 'alert_summary') {
     $values['Số bản ghi cảnh báo Zabbix'] = $num($source['alert_count'] ?? 0);
 }
 if ($kind === 'defense_response') {
-    $values['Tuyến phản ứng Chương 3'] = (string) ($source['route_signal'] ?? 'Chưa xác định');
+    $values['Tuyến phản ứng'] = (string) ($source['route_signal'] ?? 'Chưa xác định');
     $values['Số tác vụ điều phối'] = $num($source['job_count'] ?? 0);
 }
 ?>

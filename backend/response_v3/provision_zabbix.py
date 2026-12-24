@@ -192,7 +192,7 @@ def apply_all(zbx: ZbxAdmin, token: str, *, dry_run: bool = False, telegram_chat
         "name": "Windows Defender – Số sự kiện tắt bảo vệ thời gian thực (ID 5001)", "type": 7, "value_type": 3, "delay": "15s",
     }, saved_id=prev_items.get("defender_event5001"))
     # Zabbix Trapper repeat-offense counters (pushed by response_v3 ONLY on verified L2 actions; disarmed with 0 on L3)
-    # NOTE: The DoS counter intentionally keeps "DoS" to preserve NativeAI validator metric-family grouping!
+    # NativeAI groups this counter by the DoS label.
     dos_blocks_id = ensure_item(zbx, "90002", "v3.dos.l2.blocks", {
         "name": "Phản ứng DoS – Bộ đếm can thiệp cấp 2 (Trapper)", "type": 2, "value_type": 3,
         "history": "30d", "trends": "0", "trapper_hosts": "127.0.0.1,192.168.110.10",
@@ -224,10 +224,10 @@ def apply_all(zbx: ZbxAdmin, token: str, *, dry_run: bool = False, telegram_chat
     web_unavail_dep = [{"triggerid": str(web_unavail_tr[0]["triggerid"])}] if len(web_unavail_tr) == 1 else []
 
     # --- Scenario 1: DoS WEB-SRV ---
-    # L2 has NO dependency on L3 -> L2 ALWAYS temp-blocks & auto-resolves in 45s when traffic is normal.
-    # L3 has recovery_mode=2 (None) + manual_close=1 -> stays RED on Problems until admin manually closes it!
-    # Repeat-offense branch uses last(v3.dos.l2.blocks)>=2 (engine.py pushes 1 -> 2 -> auto-disarms to 0 after 2s),
-    # so closing L3 manually NEVER re-fires a ghost L3 event, and starting a brand-new demo cycle starts fresh at 1!
+    # L2 recovery is independent of L3.
+    # L3 requires manual closure (recovery_mode=2, manual_close=1).
+    # The repeat counter reaches the L3 threshold on the second intervention.
+    # Resetting the counter prevents a stale value from reopening the incident.
     prev_tr = prev_objs.get("triggers") or {}
     dos_l3 = ensure_trigger(zbx, "WEB-SRV [Cấp 3 - DoS]: Tấn công HTTP kéo dài hoặc quá tải nghiêm trọng", {
         "expression": (
@@ -272,7 +272,7 @@ def apply_all(zbx: ZbxAdmin, token: str, *, dry_run: bool = False, telegram_chat
         ),
         "priority": 4,  # High
         "comments": "Lưu lượng HTTP vượt ngưỡng tấn công. Đang kích hoạt tự động chặn tạm IP nguồn (180s).",
-        "dependencies": web_unavail_dep,  # Independent of L3 so L2 always temp-blocks & auto-resolves cleanly!
+        "dependencies": web_unavail_dep,  # L2 recovery does not depend on L3.
         "tags": [{"tag": "scenario", "value": "dos"}, {"tag": "level", "value": "2"}],
     }, saved_id=prev_tr.get("dos_l2"), hostid="90002")
     dos_l1 = ensure_trigger(zbx, "WEB-SRV [Cấp 1 - DoS]: Dấu hiệu tăng lưu lượng/độ trễ HTTP", {
@@ -300,9 +300,9 @@ def apply_all(zbx: ZbxAdmin, token: str, *, dry_run: bool = False, telegram_chat
     }, saved_id=prev_tr.get("dos_l1"), hostid="90002")
 
     # --- Scenario 2: Brute-force RDP WIN-CLIENT (Security 4625 + RDP-specific RdpCoreTS 140) ---
-    # 60s detection & 45s recovery window -> fast brute-force detection and clean ~60s auto-resolve after L2 block!
+    # Detection window: 60 seconds. Recovery window: 45 seconds.
     # L2 is independent of L3 -> auto-blocks & auto-resolves cleanly.
-    # L3 stays RED until manually closed; uses last(blocks)>=2 (auto-disarmed to 0) and last(event)>=1 on burst so closing NEVER re-fires!
+    # L3 requires manual closure. Reset the repeat counter after escalation.
     key_4625 = "eventlog.count[Security,,,,^4625$,,skip]"
     rdp_l3 = ensure_trigger(zbx, "WIN-CLIENT [Cấp 3 - RDP]: Tấn công vét cạn mật khẩu kéo dài", {
         "expression": (
@@ -521,7 +521,7 @@ def apply_all(zbx: ZbxAdmin, token: str, *, dry_run: bool = False, telegram_chat
             new_medias.append({"mediatypeid": mid, "sendto": "local-v3", "active": "0", "severity": "63", "period": "1-7,00:00-24:00"})
     zbx.call("user.update", {"userid": "1", "medias": new_medias})
 
-    # 5. Native Trigger Actions (with Problem is not suppressed -> honors Maintenance Window!)
+    # Trigger actions
     def ensure_action(
         name: str,
         filter_spec: dict,
@@ -629,8 +629,8 @@ def apply_all(zbx: ZbxAdmin, token: str, *, dry_run: bool = False, telegram_chat
             ops.append(notify_op(1, 1, str(tg["mediatypeid"]), recovery=recovery, level_num=level_num))
         return ops
 
-    # ZBX_CONDITION_TYPE_SUPPRESSED (16) + CONDITION_OPERATOR_NO (11) => Problem is not suppressed (honors Maintenance Window!)
-    # Notice: value MUST NOT be passed for conditiontype 16 in Zabbix 7.0 CAction!
+    # Skip suppressed problems during maintenance.
+    # Zabbix 7.0 rejects a value for condition type 16.
     prev_act = prev_objs.get("actions") or {}
     act_l1 = ensure_action(
         "Cấp 1 – Chỉ cảnh báo",
@@ -648,7 +648,7 @@ def apply_all(zbx: ZbxAdmin, token: str, *, dry_run: bool = False, telegram_chat
         "Cấp 2 – Cảnh báo và phản ứng tự động",
         {"evaltype": 1, "conditions": [
             {"conditiontype": 4, "operator": 0, "value": "4"},   # Severity = High
-            {"conditiontype": 16, "operator": 11},               # Problem is not suppressed (Maintenance!)
+            {"conditiontype": 16, "operator": 11},               # Exclude suppressed problems.
             {"conditiontype": 26, "operator": 0, "value": "2", "value2": "level"},
         ]},
         alert_ops(level_num=2) + [notify_op(1, 1, mt_l2, level_num=2)],
@@ -663,7 +663,7 @@ def apply_all(zbx: ZbxAdmin, token: str, *, dry_run: bool = False, telegram_chat
             {"conditiontype": 16, "operator": 11},               # Problem is not suppressed
             {"conditiontype": 26, "operator": 0, "value": "3", "value2": "level"},
         ]},
-        # L2 is independent of L3 (no Depends on), so Action L2 always handles temp-block without race condition!
+        # L2 actions run independently of L3.
         alert_ops(level_num=3),
         alert_ops(recovery=True, level_num=3),
         saved_id=prev_act.get("l3"),
@@ -671,7 +671,7 @@ def apply_all(zbx: ZbxAdmin, token: str, *, dry_run: bool = False, telegram_chat
     )
     saved["actions"] = {"l1": act_l1, "l2": act_l2, "l3": act_l3}
 
-    # 6. Global Scripts (Scope = 4 Manual event action -> appears in Monitoring -> Problems & History!)
+    # Manual event actions
     prev_scripts = prev_objs.get("scripts") or {}
     protected_script_ids = {str(v) for v in prev_scripts.values() if v}
 
@@ -699,7 +699,7 @@ def apply_all(zbx: ZbxAdmin, token: str, *, dry_run: bool = False, telegram_chat
     linux_hg = hgroups.get("Linux servers", "0")
     win_hg = hgroups.get("Windows servers", "0")
 
-    # Remove earlier renamed & Host-scope v3 scripts so ONLY the 4 clean Event-scope scripts exist
+    # Legacy script names used in the simulated migration.
     old_v3_names = [
         "Xử lý Cấp độ 3 - Chặn & giới hạn DoS (WEB-SRV)",
         "Xử lý Cấp độ 3 - Hạn chế RDP / Cô lập WIN-CLIENT",
@@ -729,7 +729,7 @@ def apply_all(zbx: ZbxAdmin, token: str, *, dry_run: bool = False, telegram_chat
 
     action_id_regex = "^(AUTO|L[23](DOS|RDP|ISO|DEF)-[A-Za-z0-9_-]{2,24})$"
 
-    # Event Scope ONLY (scope=4): appears in Monitoring -> Problems & History (1-to-1 event context!)
+    # Event scripts appear in Problems and History.
     s_ai = ensure_script("Phân tích sự cố bằng AI", {
         "type": 6, "scope": 4, "menu_path": "Phân tích AI",
         "url": "zabbix.php?action=securitylab.ai.view&mode=incident&event_id={EVENT.ID}",

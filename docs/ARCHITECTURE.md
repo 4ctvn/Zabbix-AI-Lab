@@ -17,12 +17,12 @@ flowchart LR
 ## Luồng xử lý
 
 1. Module PHP nhận phạm vi, khung giờ hoặc ID sự cố. Dịch vụ Python lấy dữ liệu Zabbix qua API nội bộ và ánh xạ host theo ID.
-2. Các hàm phân tích tính thống kê, ghép dự báo với dữ liệu nguồn và dựng diễn biến sự cố. Liên kết bằng chứng cho phép kiểm tra lại số liệu.
-3. Khi người vận hành yêu cầu AI, hệ thống chuẩn bị nội dung, kiểm tra phiên, chi phí và yêu cầu trùng. Chỉ gửi yêu cầu đủ điều kiện sau khi xác nhận.
-4. Kết quả được kiểm tra theo bằng chứng. Giao diện phân biệt báo cáo đầy đủ, nội dung cần đối chiếu và dữ liệu tổng hợp khi không thể dùng kết quả AI. Trạng thái đạt kiểm chứng không chứng minh nguyên nhân gốc.
-5. Với sự cố, cần phân biệt mốc phản ứng, thời điểm đóng sự kiện và khả năng khắc phục thật. Khi không có nhật ký phản ứng, báo cáo chỉ có bằng chứng do máy đích cung cấp.
+2. Dịch vụ tính các chỉ số thống kê, ghép dự báo với dữ liệu nguồn và sắp xếp sự kiện theo thời gian. Liên kết bằng chứng cho phép kiểm tra lại số liệu.
+3. Khi người vận hành yêu cầu AI, hệ thống chuẩn bị nội dung, kiểm tra phiên, hạn mức chi phí và tìm báo cáo trùng khớp. Nếu cần gọi DeepSeek, người vận hành xác nhận trước khi gửi.
+4. Kết quả được kiểm tra theo bằng chứng. Giao diện phân biệt báo cáo đầy đủ, nội dung cần đối chiếu và dữ liệu tổng hợp khi không thể dùng kết quả AI. Để xác định nguyên nhân, cần đối chiếu thêm nhật ký của thiết bị.
+5. Dòng thời gian của sự cố tách thời điểm phản ứng khỏi thời điểm đóng sự kiện. Nếu thiếu nhật ký phản ứng, không thể xác nhận hiệu quả của thao tác chỉ từ trạng thái đóng.
 
-## Bản đồ mã nguồn
+## Các thành phần chính
 
 | Thành phần | Tệp chính |
 |---|---|

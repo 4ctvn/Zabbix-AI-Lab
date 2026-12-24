@@ -299,7 +299,7 @@ class TestV4Validator(unittest.TestCase):
         ev = {"eventid": "9001", "clock": "1000", "name": "Test DoS"}
         acts = [{"action_id": "L2-1", "operation": "apply", "is_prior": False, "exec_status": "success", "verify_status": "verified", "executed_ts": 1010, "executed_hms_vn": "00:16:50"}]
         metrics = [{"metric": {"itemid": "701", "name": "Req/s", "key": "req.rate", "units": "req/s"}, "from_event": {"max": 100.0, "samples": 2}}]
-        # Last recovery sample is at 1008 (BEFORE apply at 1010!) -> MUST be insufficient_data
+        # The recovery sample predates the action, so it cannot confirm the outcome.
         rec_before_apply = [{"itemid": "701", "statistics": {"samples": 1, "last": 5.0, "last_time": iso(1008)}}]
         eff = va.evaluate_response_effectiveness("dos", ev, 1050, acts, metrics, rec_before_apply, {"closure_mode": "auto_recovery", "closed_by_manual_action": False})
         self.assertEqual(eff["status"], "insufficient_data")

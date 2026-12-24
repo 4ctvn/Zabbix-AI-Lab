@@ -10,7 +10,8 @@ import native_ai_bridge as bridge
 from dashboard_ui import preview
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--demo', action='store_true', help='Check every host and time window')
+parser.add_argument('--all-hosts', action='store_true', help='Include each host in addition to the system totals')
+parser.add_argument('--demo', dest='all_hosts', action='store_true', help=argparse.SUPPRESS)
 parser.add_argument('--event', action='append', default=[], type=svc.event_id)
 args = parser.parse_args()
 
@@ -24,7 +25,7 @@ try:
         raise ValueError('Reconciliation required')
     step = 'Zabbix snapshot'
     snapshot = svc.collect_snapshot()
-    hosts = ('', 'WEB-SRV', 'WIN-CLIENT', 'Zabbix server', 'pfSense Firewall') if args.demo else ('',)
+    hosts = ('', 'WEB-SRV', 'WIN-CLIENT', 'Zabbix server', 'pfSense Firewall') if args.all_hosts else ('',)
     cases = [('system', h, w, None) for h in hosts for w in ('1h', '6h', '24h')]
     cases.extend(('incident', '', '1h', eid) for eid in args.event)
     print('Paid mode', state['paid_calls_enabled'], 'timeout holds', state['timeout_holds'])

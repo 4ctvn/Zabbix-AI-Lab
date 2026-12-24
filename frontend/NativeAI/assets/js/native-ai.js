@@ -1,4 +1,4 @@
-/* NativeAI — Refined Shadow DOM SPA + SVG Icons + Full AI Readability + Clean Modals */
+/* NativeAI dashboard and incident views */
 (function () {
   "use strict";
 
@@ -538,7 +538,7 @@
         return n;
       };
 
-      // Honest empty-data SVG when 0 samples exist in window
+      // Empty state for a window without samples.
       if (!pts.length) {
         const svg = mk("svg", { viewBox: `0 0 ${W} ${H}` });
         for (let g = 0; g <= 3; g++) {
@@ -616,7 +616,7 @@
         svg.append(mk("line", { x1: L, y1: y, x2: W - R, y2: y, stroke: "#1f2b38" }));
         svg.append(mk("text", { x: L - 6, y: y + 4, fill: "#8a9bb0", "font-size": "11.5", "text-anchor": "end" }, fmtNum(val, s.units === "%" ? "%" : "")));
       }
-      // Honest linear timestamps across full window [axisMinT .. axisMaxT]
+      // Map timestamps to the full time window.
       for (let g = 0; g <= 2; g++) {
         const t = axisMinT + (g / 2) * (axisMaxT - axisMinT);
         const anchor = g === 0 ? "start" : g === 2 ? "end" : "middle";
@@ -628,7 +628,7 @@
         svg.append(mk("text", { x: splitX - 6, y: yt - 5, fill: "#fbbf24", "font-size": "11.5", "text-anchor": "end" }, `Ngưỡng ${fmtNum(s.threshold, s.units)}`));
       }
 
-      // Use authoritative raw-sample significant_gaps when supplied by backend (prevents downsample-induced fake gaps!)
+      // Use gaps measured before downsampling to avoid marking omitted points as missing.
       const segments = [];
       const gaps = [];
       if (Array.isArray(s.significantGaps)) {
@@ -661,7 +661,7 @@
         }
         if (curSeg.length) segments.push(curSeg);
       } else {
-        // Legacy fallback strictly for older archived payloads lacking significant_gaps
+        // Older reports do not contain significant_gaps.
         const spanSec = Math.max(1, axisMaxT - axisMinT);
         const effGapThresh = s.gapThreshold && s.gapThreshold > 0 ? s.gapThreshold : Math.max(Math.round(spanSec * 0.12), 600);
         let curSeg = [pts[0]];
@@ -736,7 +736,7 @@
           const y1 = yOf(last[1]);
           svg.append(mk("line", { x1: xOf(last[0]), y1, x2: fcX, y2, stroke: "#38bdf8", "stroke-width": "2.4", "stroke-dasharray": "5 4", "data-fc-line": "connected" }));
         } else {
-          // Do NOT bridge a stale trailing gap with a straight line into the forecast zone
+          // Leave the gap between stale samples and the forecast visible.
           svg.append(mk("line", { x1: splitX + 8, y1: y2, x2: fcX, y2, stroke: "#38bdf8", "stroke-width": "2", "stroke-dasharray": "3 3", "data-fc-line": "disconnected" }));
           svg.append(mk("text", { x: (splitX + W - R) / 2, y: T + 11, fill: "#fbbf24", "font-size": "9.5", "text-anchor": "middle" }, "Mẫu cuối cũ"));
         }
@@ -1016,7 +1016,7 @@
              </div>`
           : isPartialRun
           ? `<div class="stale-chip">
-               <span><b>Một số nhận định cần đối chiếu.</b> Hệ thống giữ lại ${esc(displayReview?.kept_valid_count ?? aiData.findings.length)} mục độc lập hợp lệ${displayReview?.removed_count ? ` và đã loại bỏ ${esc(displayReview.removed_count)} mục chưa khớp bằng chứng` : ""}. Báo cáo này chưa đạt kiểm chứng toàn phần.</span>
+               <span><b>Một số nhận định cần đối chiếu.</b> Hệ thống giữ lại ${esc(displayReview?.kept_valid_count ?? aiData.findings.length)} mục hợp lệ${displayReview?.removed_count ? ` và đã loại bỏ ${esc(displayReview.removed_count)} mục chưa khớp bằng chứng` : ""}. Báo cáo này chưa đạt kiểm chứng toàn phần.</span>
                <span style="display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap">
                  ${latestValidId && latestValidHref ? `<a href="${esc(latestValidHref)}">Xem báo cáo hợp lệ gần nhất (#${esc(latestValidId)})</a>` : ""}
                  <button type="button" class="btn-link" data-open="val-err">Xem chi tiết đối chiếu →</button>
@@ -1223,7 +1223,7 @@
                 ${isFailedRun
                   ? `<div class="stale-chip stale-danger"><span><b>Phân tích AI chưa đạt kiểm chứng.</b> Dữ liệu sự cố và diễn biến từ Zabbix vẫn hiển thị đầy đủ.</span><span style="display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap">${page.latest_valid_run_id && data.urls.latest_valid ? `<a href="${esc(data.urls.latest_valid)}">Xem báo cáo hợp lệ gần nhất (#${esc(page.latest_valid_run_id)})</a>` : ""}<button type="button" class="btn-link" data-open="val-err" style="color:#fecaca">Xem chi tiết lỗi →</button></span></div>`
                   : isPartialRun
-                  ? `<div class="stale-chip"><span><b>Một số nhận định cần đối chiếu.</b> Các mục độc lập hợp lệ vẫn hiển thị; ${esc(displayReview?.removed_count || 0)} mục chưa khớp bằng chứng đã bị loại bỏ.</span><span style="display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap">${page.latest_valid_run_id && data.urls.latest_valid ? `<a href="${esc(data.urls.latest_valid)}">Xem báo cáo hợp lệ gần nhất (#${esc(page.latest_valid_run_id)})</a>` : ""}<button type="button" class="btn-link" data-open="val-err">Xem chi tiết đối chiếu →</button></span></div>`
+                  ? `<div class="stale-chip"><span><b>Một số nhận định cần đối chiếu.</b> Báo cáo vẫn hiển thị các mục hợp lệ. Số mục ẩn do chưa khớp với bằng chứng là ${esc(displayReview?.removed_count || 0)}.</span><span style="display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap">${page.latest_valid_run_id && data.urls.latest_valid ? `<a href="${esc(data.urls.latest_valid)}">Xem báo cáo hợp lệ gần nhất (#${esc(page.latest_valid_run_id)})</a>` : ""}<button type="button" class="btn-link" data-open="val-err">Xem chi tiết đối chiếu →</button></span></div>`
                   : (attemptNotSaved && report && report.usable)
                   ? `<div class="stale-chip"><span><b>Lượt yêu cầu vừa rồi chưa tạo báo cáo mới</b> (xem thông báo phía trên). Nội dung bên dưới là báo cáo AI đã lưu trước đó (#${esc(report.run_id)} · ${esc(shortDate(report.analyzed_at))}).</span></div>`
                   : (freshness.is_stale || page.viewing_old_run)
@@ -1408,9 +1408,9 @@
         const rItems = (displayReview && displayReview.review_items) || [];
         openModal(
           `${isPartialRun ? "Chi tiết đối chiếu" : "Chi tiết kiểm chứng"}${report ? " · Lượt #" + report.run_id : ""}`,
-          `<div class="item-box ${isPartialRun ? "sev-medium" : "sev-high"}"><div class="item-title">${isPartialRun ? "Trạng thái lọc hiển thị một phần (chưa đạt PASSED toàn phần)" : "Lý do từ chối phản hồi AI"}</div><p class="item-text">${esc(errMsg)}</p></div>
-           ${qItems.length ? `<h4 style="margin:6px 0 0">Các mục đã loại bỏ khỏi phần trình bày (${qItems.length})</h4><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mục</th><th>Lý do &amp; Theo Zabbix</th></tr></thead><tbody>${qItems.map((qi) => `<tr><td><b>${esc(qi.section || "")}</b></td><td>${esc(qi.reason || "")}${qi.zabbix_fact ? `<br><small style="color:#93c5fd"><b>Theo Zabbix:</b> ${esc(qi.zabbix_fact)}</small>` : ""}${qi.refs?.length ? refsHtml(qi.refs) : ""}</td></tr>`).join("")}</tbody></table></div>` : ""}
-           ${rItems.length ? `<h4 style="margin:6px 0 0">Các mục gắn nhãn Cần đối chiếu (${rItems.length})</h4><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mục</th><th>Lý do &amp; Theo Zabbix</th></tr></thead><tbody>${rItems.map((ri) => `<tr><td><b>${esc(ri.section || "")}</b></td><td>${esc(ri.reason || "")}${ri.zabbix_fact ? `<br><small style="color:#93c5fd"><b>Theo Zabbix:</b> ${esc(ri.zabbix_fact)}</small>` : ""}</td></tr>`).join("")}</tbody></table></div>` : ""}
+          `<div class="item-box ${isPartialRun ? "sev-medium" : "sev-high"}"><div class="item-title">${isPartialRun ? "Vì sao báo cáo chỉ hiển thị một phần?" : "Lý do từ chối phản hồi AI"}</div><p class="item-text">${esc(errMsg)}</p></div>
+           ${qItems.length ? `<h4 style="margin:6px 0 0">Các mục đã ẩn khỏi báo cáo (${qItems.length})</h4><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mục</th><th>Lý do và dữ liệu Zabbix</th></tr></thead><tbody>${qItems.map((qi) => `<tr><td><b>${esc(qi.section || "")}</b></td><td>${esc(qi.reason || "")}${qi.zabbix_fact ? `<br><small style="color:#93c5fd"><b>Theo Zabbix:</b> ${esc(qi.zabbix_fact)}</small>` : ""}${qi.refs?.length ? refsHtml(qi.refs) : ""}</td></tr>`).join("")}</tbody></table></div>` : ""}
+           ${rItems.length ? `<h4 style="margin:6px 0 0">Các mục cần đối chiếu (${rItems.length})</h4><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mục</th><th>Lý do và dữ liệu Zabbix</th></tr></thead><tbody>${rItems.map((ri) => `<tr><td><b>${esc(ri.section || "")}</b></td><td>${esc(ri.reason || "")}${ri.zabbix_fact ? `<br><small style="color:#93c5fd"><b>Theo Zabbix:</b> ${esc(ri.zabbix_fact)}</small>` : ""}</td></tr>`).join("")}</tbody></table></div>` : ""}
            ${issues.length ? `<h4 style="margin:6px 0 0">Chi tiết kiểm chứng kỹ thuật (${issues.length})</h4><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Loại</th><th>Trường</th><th>Chi tiết</th></tr></thead><tbody>${issues.map((it) => `<tr><td><code>${esc(it.category || "")}</code></td><td><code>${esc(it.field || "")}</code></td><td>${esc(it.message || "")}</td></tr>`).join("")}</tbody></table></div>` : ""}
            <div class="zbx-links">
              ${page.latest_valid_run_id && data.urls.latest_valid ? `<a class="btn btn-primary" href="${esc(data.urls.latest_valid)}">Xem báo cáo AI hợp lệ gần nhất (#${esc(page.latest_valid_run_id)})</a>` : ""}
@@ -1432,8 +1432,8 @@
              <div class="mini-kpi"><span>Lượt phân tích đang xem</span><strong>${report ? `#${esc(report.run_id)} · ${esc(report.total_tokens || 0)} token · ${esc(report.response_time || 0)}s` : "Chưa có"}</strong></div>
              <div class="mini-kpi"><span>Hồ sơ bằng chứng gốc</span><strong>${data.urls.proof ? `<a style="color:var(--sky)" href="${esc(data.urls.proof)}">Mở hồ sơ kiểm chứng →</a>` : "—"}</strong></div>
            </div>
-           ${normOps.length ? `<div class="stale-chip" style="border-color:rgba(45,212,191,.35);background:rgba(45,212,191,.1);color:#99f6e4"><span>Báo cáo #${esc(report?.run_id)} đã qua chuẩn hóa trình bày an toàn (${normOps.length} mục: chỉ dọn định dạng/mã lặp; giữ nguyên 100% số liệu &amp; phản hồi gốc).</span></div>` : ""}
-           ${latestFailed ? `<div class="stale-chip"><span>Lưu ý: Lượt gần nhất (#${esc(latestFailed.run_id)} lúc ${esc(shortDate(latestFailed.analyzed_at))}) ${latestFailed.display_mode === "partial" ? "chỉ đạt hiển thị một phần (Cần đối chiếu)" : "không đạt kiểm chứng toàn phần"} nên không thay thế báo cáo hợp lệ gần nhất.</span>${page.viewing_old_run && data.urls.latest ? `<a href="${esc(data.urls.latest)}">← Về báo cáo mới nhất</a>` : ""}</div>` : ""}
+           ${normOps.length ? `<div class="stale-chip" style="border-color:rgba(45,212,191,.35);background:rgba(45,212,191,.1);color:#99f6e4"><span>Báo cáo #${esc(report?.run_id)} đã chuẩn hóa ${normOps.length} mục khi hiển thị. Phản hồi gốc vẫn được giữ lại.</span></div>` : ""}
+           ${latestFailed ? `<div class="stale-chip"><span>Lưu ý: Lượt gần nhất (#${esc(latestFailed.run_id)} lúc ${esc(shortDate(latestFailed.analyzed_at))}) ${latestFailed.display_mode === "partial" ? "có một số nhận định cần đối chiếu" : "không đạt kiểm chứng toàn phần"} nên không thay thế báo cáo hợp lệ gần nhất.</span>${page.viewing_old_run && data.urls.latest ? `<a href="${esc(data.urls.latest)}">← Về báo cáo mới nhất</a>` : ""}</div>` : ""}
            ${validHistory.length ? `<h4 style="margin:6px 0 0;display:flex;justify-content:space-between;align-items:center"><span>Các báo cáo AI có thể mở lại (${validHistory.length})</span>${page.viewing_old_run && data.urls.latest ? `<a class="btn-link" href="${esc(data.urls.latest)}">← Về báo cáo mới nhất</a>` : ""}</h4><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Thời điểm</th><th>Phạm vi / Tóm tắt</th><th>Mở lại</th></tr></thead><tbody>
            ${validHistory.map((r) => `<tr><td style="white-space:nowrap">${esc(shortDate(r.analyzed_at))}</td><td>${r.scope_label ? `<span class="pill pill-info" style="margin-right:6px">${esc(r.scope_label)}</span>` : ""}${r.display_mode === "partial" ? `<span class="pill pill-warn" style="margin-right:6px">Cần đối chiếu</span>` : ""}${esc(r.headline || (r.event_id ? "Sự cố #" + r.event_id : "Phân tích hệ thống"))}</td><td style="white-space:nowrap">${report && Number(r.run_id) === Number(report.run_id) ? `<span class="pill pill-ok">Đang xem</span>` : `<a href="${esc(buildUrl({ mode, run_id: r.run_id, event_id: r.event_id || "", host: mode === "system" ? (r.scope_host ?? "") : "", window: mode === "system" ? (r.scope_window || "1h") : "" }))}">Xem #${esc(r.run_id)}</a>`}</td></tr>`).join("")}
            </tbody></table></div>` : ""}

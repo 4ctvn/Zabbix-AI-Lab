@@ -590,7 +590,7 @@ def incident_context(snapshot, eventid, *, include_contextual=True):
             for i in numeric
         ]
 
-    # Build deterministic sample-level breakdown & explicit present/absent metric inventory (P0.1, P0.2)
+    # Record sample counts and which metrics are available.
     incident_metrics_summary = []
     present_roles: set[str] = set()
     for i, ev_row in zip(numeric, evidence):

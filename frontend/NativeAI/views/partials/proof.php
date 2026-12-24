@@ -4,9 +4,9 @@ $pairsByRef = array_column($report['trend_rows'] ?? [], null, 'ref');
 $evidenceByRef = array_column($report['evidence'] ?? [], null, 'ref');
 $labels = [
     'context' => 'Bối cảnh và dữ liệu Zabbix đã chuẩn hóa',
-    'facts' => 'Số liệu kiểm tra được Python tính',
+    'facts' => 'Số liệu dùng để đối chiếu',
     'request' => 'Nội dung yêu cầu gửi mô hình',
-    'response' => 'Phản hồi mô hình được lưu (chỉ phục vụ đối soát kỹ thuật — chưa qua lọc hiển thị)',
+    'response' => 'Phản hồi trước khi lọc (chỉ dùng để đối soát kỹ thuật)',
     'audit' => 'Nhật ký kiểm toán lượt phân tích',
 ];
 $descriptions = [
@@ -49,9 +49,9 @@ $descriptions = [
       if ($dr && (!empty($dr['quarantined_items']) || !empty($dr['review_items']))):
     ?>
       <details class="nai-details" open>
-        <summary>Tóm tắt lọc hiển thị an toàn (loại bỏ <?= $esc(count($dr['quarantined_items'] ?? [])) ?> mục · cần đối chiếu <?= $esc(count($dr['review_items'] ?? [])) ?> mục)</summary>
+        <summary>Kết quả kiểm chứng (đã ẩn <?= $esc(count($dr['quarantined_items'] ?? [])) ?> mục · cần đối chiếu <?= $esc(count($dr['review_items'] ?? [])) ?> mục)</summary>
         <table>
-          <thead><tr><th>Mục</th><th>Mức xử lý</th><th>Lý do &amp; Số liệu Theo Zabbix</th></tr></thead>
+          <thead><tr><th>Mục</th><th>Mức xử lý</th><th>Lý do và dữ liệu Zabbix</th></tr></thead>
           <tbody>
             <?php foreach (($dr['quarantined_items'] ?? []) as $qi): ?>
               <tr>
@@ -73,7 +73,7 @@ $descriptions = [
     <?php endif; ?>
     <?php if ($proof['request_sha256']): ?><p class="nai-muted">Fingerprint <code><?= $esc($proof['request_sha256']) ?></code></p><?php endif; ?>
     <?php if (!empty($report['normalization_applied'])): ?>
-      <p class="nai-muted">Đã áp dụng chuẩn hóa trình bày an toàn (<?= $esc(count($report['normalization_applied'])) ?> mục, không thay đổi số liệu hay phản hồi gốc).</p>
+      <p class="nai-muted">Đã chuẩn hóa <?= $esc(count($report['normalization_applied'])) ?> mục khi hiển thị. Phản hồi gốc vẫn được giữ lại.</p>
     <?php endif; ?>
     <?php if (!$report['usable'] && !empty($report['validation_error'])): ?><p class="nai-notice"><?= $esc($report['validation_error']) ?></p><?php endif; ?>
     <?php if (!empty($proof['sources'])): ?>

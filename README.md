@@ -1,24 +1,25 @@
 # Zabbix AI Lab
 
-Module **Phân tích AI** hiển thị tình trạng toàn hệ thống, số liệu từng thiết bị, dự báo và diễn biến sự cố ngay trong Zabbix. Người vận hành có thể đối chiếu từng nhận định với dữ liệu giám sát và mở lại báo cáo đã lưu.
+NativeAI bổ sung mục **Phân tích AI** vào giao diện Zabbix. Tại đây, quản trị viên có thể xem chỉ số của từng thiết bị, so sánh dự báo với số liệu thực tế và tra cứu diễn biến của một sự cố theo mã sự kiện.
 
-**Bản công khai dành cho học tập và triển khai NativeAI trên máy mới.** Phần phản ứng HTTP, RDP và Windows Defender được cung cấp để đọc mã và kiểm thử mô phỏng. AI có phí tắt mặc định.
+Mặc định, NativeAI đọc dữ liệu từ Zabbix và hiển thị thống kê tại chỗ. Để tạo báo cáo bằng DeepSeek, quản trị viên cần [bật chế độ gọi API](docs/INSTALL.md#4-tích-hợp-deepseek-tùy-chọn). Mỗi lượt gọi có phí đều cần xác nhận trên giao diện.
 
-[Kiến trúc](docs/ARCHITECTURE.md) · [Cài đặt](docs/INSTALL.md) · [Cấu hình riêng](docs/CONFIGURATION.md) · [Vận hành](docs/OPERATIONS.md)
+[Cài đặt](docs/INSTALL.md) · [Cấu hình](docs/CONFIGURATION.md) · [Vận hành](docs/OPERATIONS.md) · [Kiến trúc](docs/ARCHITECTURE.md)
 
-## Bắt đầu
+## Yêu cầu cài đặt
 
-1. **Xem mã và chạy thử** theo mục kiểm thử bên dưới. Không cần tài khoản Zabbix hay khóa DeepSeek cho bước này.
-2. **Cài lên máy Zabbix mới** theo [hướng dẫn cài đặt](docs/INSTALL.md). Máy đích cần có sẵn Zabbix, bốn thiết bị được giám sát và tài khoản đọc dữ liệu.
-3. **Tham khảo ba kịch bản phản ứng** trong [tài liệu vận hành](docs/OPERATIONS.md). Cấu hình trên từng máy và các đối tượng Zabbix phải được kiểm tra riêng.
+Bộ cài dành cho **Ubuntu 24.04**, Python 3.12, PHP CLI 8.2 trở lên và Zabbix 7.0.32 LTS chạy trên Apache. Zabbix cần có sẵn bốn host tương ứng với máy chủ giám sát, máy chủ web, máy trạm Windows và tường lửa pfSense. Tên host có thể khác với tên mặc định.
 
-Gói dành cho Ubuntu 24.04, Python 3.12 và Zabbix 7.0.32 LTS với Apache. Có thể lưu và mở mã trên Windows. Chạy bộ cài trong máy Linux. Gói không chứa máy ảo, cơ sở dữ liệu Zabbix, dữ liệu thật, khóa truy cập hoặc lịch sử báo cáo.
+Trước khi cài, hãy chuẩn bị token Zabbix chỉ đọc và [ít nhất một cặp chỉ số nguồn và dự báo](docs/CONFIGURATION.md#chỉ-số-và-dự-báo). Bộ cài không tạo host, template hoặc quy tắc cảnh báo và sẽ dừng nếu phát hiện bản cài NativeAI hiện có.
 
 ## Kiểm thử ngoại tuyến
 
-Chạy lệnh trong thư mục chứa README.md trên Ubuntu 24.04, bằng tài khoản thường. Cần Python 3.12, python3-venv và PHP CLI 8.2 trở lên. NativeAI dùng thư viện chuẩn của Python. Sau khi cài các gói hệ điều hành, bạn có thể kiểm thử mà không cần Internet, Zabbix hoặc khóa AI.
+Có thể chạy các kiểm thử sau trên Ubuntu mà chưa cần máy chủ Zabbix hay khóa DeepSeek.
 
 ```bash
+sudo apt-get install git python3-venv php-cli
+git clone https://github.com/4ctvn/Zabbix-AI-Lab.git
+cd Zabbix-AI-Lab
 sha256sum --quiet -c SHA256SUMS
 python3 -m venv --without-pip .venv
 .venv/bin/python -IB tests/offline.py
@@ -26,32 +27,31 @@ python3 -m venv --without-pip .venv
 find frontend/NativeAI -name '*.php' -exec php -l '{}' \;
 ```
 
-Lệnh `tests/rehearse.py` diễn tập các bước Python trong thư mục tạm với bốn tên máy giả lập, 15 phạm vi và một sự cố. Chạy bằng tài khoản Linux thông thường. Bài thử kiểm tra thêm giao tiếp qua cặp socket riêng, lịch sử trống và chế độ xem trước khi tắt thanh toán. Bài thử không cài dịch vụ hay đăng nhập Zabbix.
+`tests/offline.py` kiểm tra các hàm phân tích, đối chiếu bằng chứng và xử lý sự cố. `tests/rehearse.py` tạo kho báo cáo trống trong thư mục tạm, mô phỏng API Zabbix và kiểm tra giao tiếp qua Unix socket. Hai lệnh này không cài dịch vụ hoặc gọi DeepSeek.
 
-## Cấu trúc
+## Cài đặt và kiểm tra kết nối
+
+Làm theo [hướng dẫn cài đặt](docs/INSTALL.md) trên máy chủ Zabbix. Sau khi bật module, đăng nhập bằng tài khoản Linux `zbxlab` và chạy lệnh sau từ thư mục mã nguồn.
+
+```bash
+~/zabbix-ai-lab/.venv/bin/python -IB deploy/check.py --all-hosts
+```
+
+Lệnh kiểm tra dữ liệu toàn hệ thống và từng host trong ba khoảng thời gian 1 giờ, 6 giờ và 24 giờ. Xem [cách đọc kết quả](docs/OPERATIONS.md#kiểm-tra-kết-nối-và-dữ-liệu) hoặc [xử lý lỗi cài đặt](docs/CONFIGURATION.md#xử-lý-lỗi-khi-cài).
+
+## Cấu trúc thư mục
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `backend/` | Thu thập, phân tích, kiểm chứng, dự báo, lưu báo cáo và cầu nối với giao diện |
-| `backend/response_v3/` | Mã xử lý sự cố HTTP, RDP và Windows Defender của lab tham chiếu |
-| `frontend/NativeAI/` | Module Zabbix gồm PHP, CSS và JavaScript |
-| `config/examples/` | Mẫu ánh xạ thiết bị và kênh cảnh báo |
-| `deploy/` | Bộ cài mới, khởi tạo dữ liệu, kiểm tra kết nối và mẫu dịch vụ systemd |
-| `tests/` | 32 kiểm thử phân tích, mã bằng chứng, xác nhận và phản ứng giả lập, kèm kiểm tra khởi tạo |
-| `docs/` | Cài đặt, vận hành, lưu trữ và giới hạn |
-| `requirements.txt` | Thư viện tùy chọn cho dashboard Flask độc lập, tách khỏi module Zabbix |
-| `SHA256SUMS` | Mã kiểm tra từng tệp trong gói |
+| `backend/` | Đọc dữ liệu Zabbix, tính thống kê, kiểm chứng phản hồi và lưu báo cáo |
+| `frontend/NativeAI/` | Module PHP, biểu đồ và giao diện tra cứu |
+| `config/examples/` | Cấu hình mẫu cho host và kênh cảnh báo |
+| `deploy/` | Bộ cài, công cụ kiểm tra và cấu hình systemd |
+| `tests/` | Kiểm thử với dữ liệu mô phỏng |
+| `docs/` | Tài liệu kỹ thuật |
+| `requirements.txt` | Thư viện cho dashboard Flask tùy chọn. NativeAI chỉ dùng thư viện chuẩn của Python |
+| `SHA256SUMS` | Mã SHA-256 của các tệp trong kho |
 
-## Kiểm tra sau khi cài
+Phần [phản ứng sự cố](docs/CONFIGURATION.md#phản-ứng-sự-cố) trong `backend/response_v3/` chỉ hỗ trợ mô phỏng HTTP, RDP và Windows Defender. Bộ cài không bật dịch vụ phản ứng hay thực hiện thao tác trên thiết bị.
 
-Chạy từ thư mục gốc của bản clone trên máy đã cài NativeAI.
-
-```bash
-~/zabbix-ai-lab/.venv/bin/python -IB deploy/check.py --demo
-```
-
-Lệnh kiểm tra 15 phạm vi với Zabbix nội bộ, không gọi DeepSeek. Cần có bốn thiết bị và ít nhất một cặp chỉ số dự báo hợp lệ. Xem [công thức mẫu](docs/CONFIGURATION.md#chỉ-số-và-dự-báo).
-
-## Giới hạn
-
-Bộ kiểm thử dùng dữ liệu giả lập và kho trống. Việc cài trên một máy Zabbix khác cần được nghiệm thu riêng. Không đưa khóa, token, dữ liệu người dùng hay báo cáo thật vào kho Git. Giữ các tệp riêng bên ngoài thư mục clone.
+Giữ token, khóa API, nhật ký và cơ sở dữ liệu bên ngoài thư mục mã nguồn. Xem [vị trí lưu cấu hình và dữ liệu](docs/CONFIGURATION.md#tệp-riêng-và-chi-phí).

@@ -65,7 +65,7 @@ with tempfile.TemporaryDirectory() as tmp:
     sys.addaudithook(guard)
     with patch("urllib.request.urlopen", side_effect=reply):
         for script, args in (("preflight", []), ("bootstrap", ["--new"]),
-                             ("check", ["--demo", "--event", "7001"])):
+                             ("check", ["--all-hosts", "--event", "7001"])):
             if script == "bootstrap":
                 shutil.copytree(root/"backend", lab)
                 lab.chmod(0o700)

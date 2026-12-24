@@ -1,8 +1,8 @@
 # Cài đặt NativeAI trên máy mới
 
-## Phạm vi
+## Điều kiện cài đặt
 
-Bộ cài dùng cho máy Zabbix mới và từ chối chạy nếu đã có thư mục ứng dụng, module hoặc dịch vụ cùng tên. Không dùng để cập nhật hệ thống đã có. Chế độ mặc định cho phép xem dữ liệu và chuẩn bị yêu cầu. Phần gọi AI có phí cần bật riêng. Bộ cài không tạo host, template, Trigger, Media Type, Action, tài khoản hay dịch vụ phản ứng.
+Dùng bộ cài này cho lần cài NativeAI đầu tiên trên máy chủ đã chạy Zabbix. Nếu thư mục ứng dụng, module hoặc dịch vụ cùng tên đã tồn tại, bộ cài sẽ dừng. Chế độ mặc định cho phép xem dữ liệu và chuẩn bị yêu cầu mà không gọi DeepSeek. Bộ cài không tạo host, template, Trigger, Media Type, Action, tài khoản hay dịch vụ phản ứng.
 
 ## 1. Chuẩn bị máy đích
 
@@ -21,19 +21,18 @@ Dữ liệu dự báo phụ thuộc các item tính toán, lịch sử và khóa
 
 ### Chuẩn bị tài khoản và mã nguồn
 
-Dùng máy thử riêng. Nếu chưa có tài khoản `zbxlab`, quản trị viên có thể tạo bằng `sudo adduser zbxlab`. Cấp quyền cài đặt theo chính sách của máy. Đăng nhập bằng tài khoản này, kiểm tra `whoami` và `echo "$HOME"` trước khi tiếp tục. Mẫu systemd và bộ cài cùng dùng tên này.
+Nếu chưa có tài khoản `zbxlab`, quản trị viên có thể tạo bằng `sudo adduser zbxlab`. Cấp quyền cài đặt theo chính sách của máy. Đăng nhập bằng tài khoản này, kiểm tra `whoami` và `echo "$HOME"` trước khi tiếp tục. Mẫu systemd và bộ cài cùng dùng tên này.
 
-Chép URL HTTPS từ nút **Code** của kho. Nếu đã có ZIP, giải nén và vào thư mục chứa README.md thay cho bước clone.
+Cài các gói hệ thống rồi tải mã nguồn. Nếu đã tải ZIP, bỏ qua hai lệnh `git clone` và `cd`, giải nén và chuyển vào thư mục chứa `README.md` trước khi kiểm tra mã SHA-256.
 
 ```bash
 sudo apt-get install git python3-venv php-cli unzip
-read -rp "Git URL: " repo
-git clone -- "$repo" Zabbix-AI-Lab
+git clone https://github.com/4ctvn/Zabbix-AI-Lab.git
 cd Zabbix-AI-Lab
 sha256sum --quiet -c SHA256SUMS
 ```
 
-Chạy [kiểm thử ngoại tuyến](../README.md#kiểm-thử-ngoại-tuyến) trước khi cài. Bộ cài NativeAI tạo môi trường ảo không dùng pip. Tệp requirements.txt chỉ dành cho dashboard Flask độc lập. Giữ nguyên các tệp đã có trong SHA256SUMS.
+Trong phần [kiểm thử ngoại tuyến](../README.md#kiểm-thử-ngoại-tuyến), chạy các lệnh từ `python3 -m venv` trở đi. Bộ cài NativeAI tạo môi trường ảo không dùng pip. Tệp requirements.txt chỉ dành cho dashboard Flask độc lập. Giữ nguyên các tệp đã có trong SHA256SUMS.
 
 ## 2. Thiết lập quyền đọc
 
@@ -62,7 +61,7 @@ Chỉ tiếp tục khi thấy `Preflight OK` và số cặp dự báo lớn hơn
 
 ## 3. Cài mới
 
-Tạo điểm phục hồi máy đích, sau đó chạy từ thư mục gốc đã giải nén.
+Sao lưu máy chủ trước khi cài. Từ thư mục mã nguồn, chạy lệnh sau bằng tài khoản `zbxlab`.
 
 ```bash
 bash deploy/install.sh --new
@@ -75,18 +74,20 @@ Trong Zabbix, đăng nhập bằng **Super admin**, mở **Administration → Ge
 ```bash
 systemctl is-active zabbix-ai-native
 test -S /run/zabbix-ai-native/bridge.sock && echo "Socket OK"
-~/zabbix-ai-lab/.venv/bin/python -IB deploy/check.py --demo
+~/zabbix-ai-lab/.venv/bin/python -IB deploy/check.py --all-hosts
 ```
 
-Xác nhận thiết bị hiện đúng tên, chọn được 1 giờ, 6 giờ và 24 giờ. Lịch sử trống là bình thường trên máy mới. Nếu lỗi xảy ra trước bước chép module bằng sudo, bộ cài sẽ cố giữ thư mục vừa tạo trong `~/.nativeai-incomplete.XXXXXXXX/backend` và in đường dẫn. Thư mục này có thể chứa dữ liệu riêng, cần giữ ngoài Git. Chỉ thử lại sau khi sửa nguyên nhân và xác nhận đường dẫn đích trống. Nếu cài đặt bị ngắt sau khi bắt đầu chép module, xem mục khôi phục trong [vận hành](OPERATIONS.md) trước khi chạy lại. Không dùng bộ cài này trên máy gốc.
+Kiểm tra tên thiết bị và chuyển lần lượt giữa các khung 1 giờ, 6 giờ và 24 giờ. Lịch sử báo cáo sẽ trống cho đến khi có lượt phân tích đầu tiên. Xem [cách đọc kết quả kiểm tra](OPERATIONS.md#kiểm-tra-kết-nối-và-dữ-liệu).
 
-## 4. Bật DeepSeek khi đã có phê duyệt
+Nếu quá trình cài đặt dừng trước khi chép module, bộ cài sẽ cố di chuyển thư mục vừa tạo vào `~/.nativeai-incomplete.XXXXXXXX/backend` và in đường dẫn. Thư mục này có thể chứa dữ liệu riêng. Chỉ thử lại sau khi xử lý nguyên nhân và xác nhận đường dẫn đích trống. Nếu đã bắt đầu chép module, xem [cách khôi phục](OPERATIONS.md#sao-lưu-và-khôi-phục).
 
-Bỏ qua mục này nếu chỉ xem dữ liệu hoặc chấm bài ngoại tuyến. Khi xác nhận một lượt có phí, dữ liệu giám sát và bằng chứng đã chọn sẽ được gửi tới nhà cung cấp. Chỉ dùng dữ liệu được phép chia sẻ.
+## 4. Tích hợp DeepSeek (tùy chọn)
 
-Cần khóa của người nhận, ngân sách riêng và quyền gửi dữ liệu giám sát đã chọn. Kiểm tra model, bảng giá và ngày kiểm tra giá trong `~/zabbix-ai-lab/data/analysis-policy.json` theo thông tin thực tế từ nhà cung cấp. Chính sách có thể từ chối nếu quá 30 ngày. Không tự thay ngày hay tăng hạn mức để bỏ qua kiểm tra. Nếu model hoặc cách tính phí không tương thích với mã, giữ chế độ chỉ đọc cho tới khi kiểm chứng lại.
+Bỏ qua bước này nếu chỉ cần xem số liệu Zabbix. Khi xác nhận một yêu cầu có phí, ứng dụng sẽ gửi dữ liệu giám sát và bằng chứng đã chọn tới DeepSeek. Kiểm tra quyền chia sẻ dữ liệu và hạn mức chi phí trước khi bật.
 
-Nhập khóa riêng của người nhận bằng trình soạn thảo. Không đưa giá trị khóa vào file dịch vụ.
+Đối chiếu mô hình, đơn giá và ngày kiểm tra giá trong `~/zabbix-ai-lab/data/analysis-policy.json` với thông tin của nhà cung cấp. Nếu lần kiểm tra giá đã quá 30 ngày, ứng dụng có thể từ chối yêu cầu. Chỉ cập nhật ngày sau khi xác minh giá. Giữ chế độ chỉ đọc nếu mô hình hoặc cách tính phí chưa tương thích.
+
+Lưu khóa API vào tệp riêng của tài khoản `zbxlab`. Không ghi khóa vào cấu hình systemd.
 
 ```bash
 umask 077
@@ -109,4 +110,8 @@ sudo systemctl restart zabbix-ai-native.service
 systemctl is-active zabbix-ai-native.service
 ```
 
-Xem lại `deploy/check.py --demo`. Nếu xuất hiện `pricing_review_required`, chính sách chưa cho phép gọi có phí. Trạng thái `admitted` chỉ xác nhận yêu cầu vượt qua kiểm tra nội bộ. Kiểm tra chính sách trên giao diện. Chọn thiết bị và thời gian, xem ước tính, chỉ xác nhận khi đồng ý thanh toán. Để về chế độ chỉ đọc, bỏ hai dòng ExecStart vừa thêm trong phần chỉnh sửa, giữ các thiết lập khác rồi nạp lại và khởi động lại dịch vụ. Dừng bình thường để ứng dụng hoàn tất yêu cầu và đóng phiên trả phí.
+Chạy lại lệnh kiểm tra ở bước 3. Nếu gặp `pricing_review_required`, kiểm tra chính sách giá trước khi tiếp tục. Trạng thái `admitted` chỉ xác nhận yêu cầu đáp ứng chính sách nội bộ.
+
+Để tạo báo cáo, mở **Phân tích AI**, chọn thiết bị và khoảng thời gian hoặc chọn một sự cố. Kiểm tra phạm vi và chi phí ước tính trước khi xác nhận.
+
+Để tắt chế độ trả phí, đợi lượt đang chạy kết thúc. Mở lại `sudo systemctl edit zabbix-ai-native.service`, bỏ hai dòng `ExecStart` vừa thêm và giữ nguyên những tùy chỉnh khác. Nếu tệp tùy chỉnh chỉ có hai dòng này, giữ lại dòng `[Service]` để trình soạn thảo không hủy thay đổi vì tệp trống. Chạy lại ba lệnh systemctl ở trên và kiểm tra dòng `Paid mode False` trong kết quả của `deploy/check.py`.

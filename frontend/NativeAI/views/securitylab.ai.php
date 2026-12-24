@@ -1,7 +1,7 @@
 <?php
 /**
- * NativeAI — 1-Screen Shadow DOM Console (AI-First, Modal-driven, 100% isolated from Zabbix CSS).
- * Falls back cleanly to partials/proof.php when viewing full audit proof (?proof=1).
+ * Render the dashboard in a shadow root.
+ * Use partials/proof.php for the evidence view (?proof=1).
  */
 require __DIR__.'/partials/format.php';
 

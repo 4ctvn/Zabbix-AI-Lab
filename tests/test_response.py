@@ -205,7 +205,7 @@ class TestV3ResponseAndUndo(unittest.TestCase):
         self.assertFalse(sup)
         self.assertTrue(aid2)
 
-    def test_three_stage_demo_flow_trapper_and_no_count(self):
+    def test_three_stage_flow_trapper_and_no_count(self):
         old_delay = config.REPEAT_DISARM_DELAY_SECONDS
         config.REPEAT_DISARM_DELAY_SECONDS = 0
         try:
@@ -221,7 +221,7 @@ class TestV3ResponseAndUndo(unittest.TestCase):
             self.events["1009"]["r_eventid"] = "9999"
             self.assertTrue(self.eng.undo_action("1008", "AUTO", actor="Admin")["ok"])
 
-            # Stage 1 (L2 wave 1): count = 1 (NOT 2, even right after Stage 3!)
+            # A new sequence starts at one even after L3.
             r2a = self.eng.run_level2("1002")
             self.assertTrue(r2a["ok"])
             self.assertEqual(self.targets.trapper[-1], ("WEB-SRV", "v3.dos.l2.blocks", 1))
@@ -229,7 +229,7 @@ class TestV3ResponseAndUndo(unittest.TestCase):
             self.assertTrue(self.eng.undo_action("1002", "AUTO", actor="Admin")["ok"])
             self.assertEqual(self.eng.run_level2("1002")["status"], "noop")
 
-            # Stage 2 (L2 wave 2): count = 2 -> escalates L3, then auto-disarms to 0!
+            # The second intervention triggers L3 and clears the counter.
             self.events["1005"] = {**self.events["1002"], "eventid": "1005", "clock": now}
             r2b = self.eng.run_level2("1005")
             self.assertTrue(r2b["ok"])

@@ -1,16 +1,16 @@
-# Cấu hình cho môi trường của bạn
+# Cấu hình NativeAI
 
-Thực hiện sau bước 2 trong [hướng dẫn cài đặt](INSTALL.md). Dùng máy Zabbix thử nghiệm và dữ liệu bạn có quyền xử lý. Bộ cài giả định Apache phục vụ Zabbix tại `http://127.0.0.1/zabbix/`. Kiểm tra đường dẫn này trên máy chủ trước khi cấp token.
+Trước khi chạy `deploy/preflight.py` ở [bước 2](INSTALL.md#2-thiết-lập-quyền-đọc), kiểm tra tên host và các chỉ số dự báo. Bộ cài giả định Apache phục vụ Zabbix tại `http://127.0.0.1/zabbix/`. Kiểm tra đường dẫn này trên máy chủ trước khi cấp token.
 
 ## Ánh xạ thiết bị
 
-Sao chép [tệp mẫu](../config/examples/site.json) ra `~/.config/zabbix-ai/site.json`. Chỉ chỉnh bản sao. Ví dụ dưới đây minh họa một hệ thống có tên thiết bị khác với tên trên giao diện.
+Nếu chưa có tệp cấu hình, sao chép [tệp mẫu](../config/examples/site.json) vào `~/.config/zabbix-ai/site.json`. Chỉ chỉnh bản sao. Ví dụ dưới đây minh họa một hệ thống có tên thiết bị khác với tên trên giao diện.
 
 ```json
 {
   "hosts": {
     "Zabbix server": "monitor-01",
-    "WEB-SRV": "web-demo",
+    "WEB-SRV": "web-01",
     "WIN-CLIENT": "desktop-01",
     "pfSense Firewall": "gateway-01"
   },
@@ -40,7 +40,7 @@ Ví dụ nếu host có nguồn số `system.cpu.util` với đơn vị `%`, m�
 | Formula | `forecast(//system.cpu.util,1h,5m,"linear","value")` |
 
 - Giữ nguyên định dạng công thức, dấu ngoặc kép và vị trí dấu phẩy. `//` chỉ host hiện tại. `1h` là cửa sổ mẫu và `5m` là khoảng dự báo. Cả hai tối đa 24 giờ. Nguồn và dự báo phải cùng đơn vị, đang bật và ở dạng số.
-- Với cổng mạng, chọn chỉ số số học sẵn có như độ trễ, dùng đơn vị thực tế của nguồn. Không gán khóa CPU cho thiết bị không thu thập CPU. Không tạo số liệu thay thế.
+- Với cổng mạng, chọn một chỉ số dạng số, chẳng hạn độ trễ ICMP, và dùng đúng đơn vị của nguồn. Không gán khóa CPU cho thiết bị không thu thập CPU. Không tạo số liệu thay thế.
 - Xem lại **Latest data** để phát hiện item không được hỗ trợ. Cần thời gian tích lũy mẫu. Báo cáo có thể thiếu dự báo ngay cả khi bước chuẩn bị đã đạt. Các chỉ số `lab.timeleft.` và `lab.risk.` là tùy chọn và cần cấu hình riêng.
 - Muốn theo dõi HTTP, đối chiếu kịch bản web và tên bước trong [bảng thiết bị](INSTALL.md). Dữ liệu Windows, ICMP và SNMP phụ thuộc agent, template và quyền giám sát trên máy đích.
 
@@ -58,12 +58,12 @@ Ví dụ nếu host có nguồn số `system.cpu.util` với đơn vị `%`, m�
 
 ## Phản ứng sự cố
 
-Bản công khai dùng mạng mẫu `192.168.110.0/24` cho quản trị, `192.168.120.0/24` cho máy web, `192.168.130.0/24` cho máy trạm và `192.168.140.0/24` cho vùng thử. Đây là dữ liệu kiểm thử. Không cần đổi mạng của bạn để chạy NativeAI.
+Các bài kiểm thử sử dụng mạng mẫu `192.168.110.0/24` cho quản trị, `192.168.120.0/24` cho máy web, `192.168.130.0/24` cho máy trạm và `192.168.140.0/24` cho vùng thử. NativeAI không yêu cầu thay đổi cấu hình mạng theo các địa chỉ này.
 
 - Đọc `backend/response_v3/config.py` để hiểu quan hệ giữa host, vùng mạng, danh sách bảo vệ và Trigger. ID, tên tài khoản và đường dẫn khóa đều là ví dụ. Thay riêng IP ở đây không đủ để triển khai phản ứng trên mạng khác.
 - Đọc `tests/test_response.py` để xem cách mô phỏng sự kiện HTTP, RDP, Defender, thời gian chờ, ngoại lệ và hoàn tác. Không cần thông tin đăng nhập máy đích.
-- Mã tham khảo có các biểu thức Trigger và quy tắc phản ứng phụ thuộc mạng. Bộ cài không tạo Action, Media Type, webhook hay quy tắc tường lửa. Các lệnh quản trị, dịch vụ phản ứng, SSH, Telegram và ghi Trapper trong đường chạy mẫu đã bị chặn. Không dùng tệp `.service.example` để vận hành.
-- Khi thiết kế một lab riêng, cần kiểm kê lại ID, phân quyền, ngoại lệ quản trị, cơ chế khôi phục, phạm vi và thời hạn phản ứng. Không dùng các ID mẫu để tác động vào cấu hình hiện có.
+- Mã tham khảo có các biểu thức Trigger và quy tắc phản ứng phụ thuộc mạng. Bộ cài không tạo Action, Media Type, webhook hay quy tắc tường lửa. Chế độ mô phỏng chặn lệnh quản trị, khởi động dịch vụ phản ứng, kết nối SSH, gửi Telegram và ghi dữ liệu Trapper. Không dùng tệp `.service.example` để vận hành.
+- Trước khi thiết kế quy tắc phản ứng cho một hệ thống khác, hãy kiểm tra ID, phân quyền, ngoại lệ quản trị, cơ chế khôi phục, phạm vi và thời hạn phản ứng. Không dùng các ID mẫu để tác động vào cấu hình hiện có.
 
 ## Xử lý lỗi khi cài
 
@@ -71,10 +71,11 @@ Bản công khai dùng mạng mẫu `192.168.110.0/24` cho quản trị, `192.16
 |---|---|
 | `Expected a private non-empty file` | Kiểm tra đúng tài khoản, tệp thường có nội dung và quyền 600. Không in token. |
 | `Missing, ambiguous or disabled host` | Kiểm tra tên, quyền đọc, trạng thái bật và tên trùng giữa các host. |
+| `Forecast configuration` | Kiểm tra kiểu dữ liệu, đơn vị và công thức. Cửa sổ lấy mẫu và khoảng dự báo phải lớn hơn 0 và không quá 24 giờ. |
 | `Check item.get access` | Kiểm tra quyền, công thức, đơn vị và khóa nguồn của tất cả item dự báo. |
 | `Unexpected files` hoặc mã kiểm tra sai | Dùng bản clone sạch. Chạy Python với `-B` để tránh sinh bộ nhớ đệm trong mã nguồn. |
 | Thiếu menu | Kiểm tra quyền quản trị, trạng thái module, dịch vụ và Unix socket. |
-| `paid_disabled` | Bình thường khi cài mới. Xem bước 4 trong INSTALL.md nếu cần dùng AI thật. |
+| `paid_disabled` | Bình thường khi cài mới. Xem bước 4 trong INSTALL.md nếu cần gọi DeepSeek. |
 | Cần đối soát hoặc giá hết hạn | Giữ nguyên kho và nhật ký. Kiểm tra chính sách cùng lịch sử giao dịch trước khi gọi tiếp. |
 
 Quay lại [bước cài mới](INSTALL.md#3-cài-mới) sau khi kiểm tra xong.

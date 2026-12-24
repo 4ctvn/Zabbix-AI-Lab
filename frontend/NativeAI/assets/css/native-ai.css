@@ -1,4 +1,4 @@
-/* NativeAI — Refined Shadow DOM Design System (Airy Typography, Full AI Readability, Zero Zabbix CSS Leaks) */
+/* NativeAI shadow root */
 :host {
   all: initial;
   display: block;
@@ -51,7 +51,7 @@
 .ico { width: 15px; height: 15px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ico-sm { width: 13px; height: 13px; }
 
-/* Single-Row Clean Top Bar */
+/* Toolbar */
 .topbar {
   display: flex;
   flex-wrap: wrap;
@@ -209,7 +209,7 @@ select:focus, input[type="text"]:focus { border-color: var(--teal); }
 .pill-muted { background: rgba(148, 163, 184, 0.13); color: var(--dim); border: 1px solid rgba(148, 163, 184, 0.24); }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; display: inline-block; flex-shrink: 0; }
 
-/* TAB 1 — Row 1: 4 Host Health Cards (+ Clean Single-Host Scope Strip) */
+/* Host status and scope filter */
 .host-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .host-grid.host-single { grid-template-columns: minmax(300px, 390px) minmax(0, 1fr); }
 .scope-strip {
@@ -289,7 +289,7 @@ select:focus, input[type="text"]:focus { border-color: var(--teal); }
   font-size: 13.5px;
 }
 
-/* Main 2-Column Workspace (fills real viewport height gracefully!) */
+/* Two-column layout */
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(350px, 1fr);
@@ -328,7 +328,7 @@ select:focus, input[type="text"]:focus { border-color: var(--teal); }
 .card-title .ico { color: var(--teal); }
 .card-sub { font-size: 12.5px; color: var(--dim); }
 
-/* AI Full Readable Conclusion (NO text clamping or truncation!) */
+/* Analysis summary */
 .ai-headline { font-size: 16px; font-weight: 700; color: #ffffff; line-height: 1.42; margin: 0; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .ai-summary { font-size: 14px; color: #d5e0ec; line-height: 1.65; margin: 0; }
 
@@ -365,7 +365,7 @@ select:focus, input[type="text"]:focus { border-color: var(--teal); }
   margin-top: 4px;
 }
 
-/* Sub-tabs & Spacious Scrollable Cards */
+/* Detail tabs */
 .subtabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
 .subtab {
   background: transparent;
@@ -473,7 +473,7 @@ select:focus, input[type="text"]:focus { border-color: var(--teal); }
 .mini-kpi span { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 2px; }
 .mini-kpi strong { font-size: 15px; color: var(--txt); }
 
-/* TAB 2 — Incident Banner & Clean Vertical Story Stepper */
+/* Incident overview and timeline */
 .inc-banner {
   background: var(--surface);
   border: 1px solid var(--border);

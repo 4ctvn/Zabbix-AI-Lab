@@ -271,7 +271,7 @@ def read_report(con, rid):
                     for cr in (item.get('refs') or []):
                         if isinstance(cr, str):
                             cited_refs.add(cr)
-            # Recompute scoped metrics count for system_summary display (fixes E155 showing 4 hosts / 114 metrics under WEB-SRV!)
+            # Count metrics for the selected hosts only.
             scoped_metrics_cnt = 0
             for h in scoped_hosts:
                 scoped_metrics_cnt += len(h.get('metrics') or [])
@@ -363,7 +363,7 @@ def view(mode='system', rid=None, *, allow_paid=False, load_events=False, show_p
             if mode == 'incident' and event_id:
                 report = read_report(con, matched_latest['run_id']) if matched_latest else None
             elif mode == 'system':
-                # Strictly match (effective_host, effective_window) — never show WEB-SRV report under Toàn hệ thống or WIN-CLIENT!
+                # Only reuse reports for the same host and time window.
                 report = read_report(con, matched_latest['run_id']) if matched_latest else None
             else:
                 latest = ov_latest['incident'] or next(iter(rows), None)

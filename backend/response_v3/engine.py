@@ -303,7 +303,7 @@ class ResponseEngine:
                 return {"ok": True, "status": "noop", "message": f"Sự kiện #{event_id} đã có biện pháp Cấp 2 thực thi thành công trước đó (chống lặp)."}
 
             # When invoked via Level 3 Action (ensure-L2-first if L3 jumped ahead of L2 via Trigger Dependency):
-            # 1) Always disarm the repeat Trapper latch (push 0) so manually closing the L3 Disaster later never re-fires!
+            # Clear the counter so closing an L3 incident does not trigger it again.
             # 2) Run temporary protection with count_repeat=False (--no-count) ONLY if not already active on this host.
             if is_l3_escalation:
                 self._send_repeat_trapper(scenario, 0)
@@ -573,7 +573,7 @@ class ResponseEngine:
             return {"ok": True, "status": "success", "action": rec,
                     "message": f"THÀNH CÔNG [Cấp 3 - Cô lập mạng WIN-CLIENT]\n- Mã thao tác: {aid}\n- Biện pháp: Cô lập lưu lượng DMZ/TEST/Internet bằng Windows Firewall ({res['rule_prefix']}*)\n- Bảo vệ: Giữ mở đường giám sát Zabbix (192.168.110.10:10050/10051) và SSH quản trị (22)\n- Xác minh: {'ĐẠT' if res.get('verified') else 'CẦN KIỂM TRA'}\n- Hoàn tác: Dùng mã {aid} để gỡ (tự hết hạn an toàn sau 30 phút)."}
 
-    # ---- History & Undo (works for both Problems & History events!) ----
+    # History and rollback
 
     def _format_history_lines(self, title: str, rows: list[dict]) -> dict:
         active_rows = [r for r in rows if r["operation"] == "apply" and r["undo_state"] == "active" and r["reversible"]]
@@ -671,8 +671,8 @@ class ResponseEngine:
                 return {"ok": False, "status": "busy", "message": "Đang có thao tác khác thực thi, vui lòng thử lại."}
             ledger.refresh_expired(db_path=self.db_path)
 
-            # Smart AUTO mode: inspect ALL active reversible measures associated with this event (including immediate preceding L2 sibling!)
-            # If >=2 measures are simultaneously active (e.g. L2 temp block + L3 hard block), REFUSE ambiguous AUTO and require explicit Action ID!
+            # Include reversible actions from the preceding L2 event.
+            # Require an action ID if multiple actions can be reversed.
             if action_id in ("", "AUTO"):
                 ev_rows = [r for r in ledger.list_for_event(str(event_id), db_path=self.db_path, readonly=True) if r["event_id"] == str(event_id)]
                 all_related_rows = self._event_and_sibling_rows(str(event_id))
@@ -682,7 +682,7 @@ class ResponseEngine:
                 ]
 
                 if len(candidates) == 0:
-                    # Report status strictly from THIS event's own records (never leak status from older incidents!)
+                    # Restrict the status to the current event.
                     own_applies = [r for r in ev_rows if r["operation"] == "apply"]
                     own_ok = [r for r in own_applies if r["exec_status"] == "success"]
                     if not own_applies:

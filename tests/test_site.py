@@ -100,7 +100,7 @@ class SiteTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             reset_counters(["dos"])
 
-    def test_demo_windows_without_history(self):
+    def test_time_windows_without_history(self):
         import json
         import io
         import time

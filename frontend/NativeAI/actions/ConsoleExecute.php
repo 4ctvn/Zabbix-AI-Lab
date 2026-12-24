@@ -43,7 +43,7 @@ class ConsoleExecute extends Base {
         } catch (\Throwable $e) {
             $result = ['state' => 'needs_review'];
         }
-        // NEVER silently substitute an old report when a new request fails validation or API call!
+        // Keep failed requests distinct from previously saved reports.
         $state = $result['state'] ?? 'error';
         $id = isset($result['run_id']) ? (int) $result['run_id'] : null;
         if ($state === 'completed') {

@@ -48,7 +48,7 @@ _MD_BOLD_RE = re.compile(r"\*\*([^\n*]{1,160}?)\*\*")
 _MD_CODE_RE = re.compile(r"(?<!`)`([^`\n]{1,120})`(?!`)")
 
 # ==============================================================================
-# v4.0 PROMPTS (FROZEN FOR ARCHIVE REPLAY FINGERPRINT COMPATIBILITY #26..#30)
+# Preserve these prompts for archive replay.
 # ==============================================================================
 
 V4_COMMON_RULES = """Bạn là kỹ sư phân tích vận hành và an toàn mạng cho hệ thống giám sát Zabbix 7.0 LTS.
@@ -179,7 +179,7 @@ RÀNG BUỘC NGHIỆP VỤ QUAN TRỌNG:
 - Độ dài linh hoạt: root_cause_hypotheses (1-4), immediate (0-3), verification (1-4), long_term (0-3), data_limitations (1-4)."""
 
 # ==============================================================================
-# v4.1 PROMPTS (CLEARER EXAMPLES, STRICT REF DISCIPLINE, DEEP NETWORK ANALYSIS)
+# Prompt templates for 4.1 reports.
 # ==============================================================================
 
 V41_COMMON_RULES = """Bạn là kỹ sư phân tích vận hành và an toàn mạng cho hệ thống giám sát Zabbix 7.0 LTS.
@@ -312,7 +312,7 @@ RÀNG BUỘC NGHIỆP VỤ QUAN TRỌNG:
 - KHÔNG khẳng định xâm nhập thành công chỉ từ các lần đăng nhập thất bại (Event 4625/140), và KHÔNG coi bộ đếm Trapper reset về 0 là dấu hiệu phục hồi dịch vụ.
 - Độ dài linh hoạt: root_cause_hypotheses (1-4), immediate (0-3), verification (1-4), long_term (0-3), data_limitations (1-4)."""
 
-# Legacy SCENARIO_HINTS preserved verbatim for 4.0..4.3 archive replay fingerprints (#26..#28, #31, #38)
+# Keep the original hints for replaying reports from versions 4.0 through 4.3.
 SCENARIO_HINTS = {
     "dos": "\nGỢI Ý CHUYÊN BIỆT (DoS/HTTP trên WEB-SRV): Đối chiếu tốc độ yêu cầu (req/s), số kết nối TCP:80, thời gian/mã phản hồi HTTP và CPU/RAM để đánh giá dịch vụ web có thực sự bị suy giảm trước khi nftables chặn IP nguồn hay không, và chỉ số có rớt rõ sau khi chặn không.",
     "rdp": "\nGỢI Ý CHUYÊN BIỆT (Brute-force / Đăng nhập thất bại trên WIN-CLIENT): Phân biệt chặt Event 4625 (Security logon failed nói chung) với Event 140 (RdpCoreTS RDP thất bại); nếu Event 140 = 0 trong khi 4625 > 0 thì KHÔNG quy toàn bộ thất bại cho riêng RDP khi chưa đối chiếu Logon Type/IP trong Security Event Log. Chú ý kỹ mốc hoàn tác nếu admin đã gỡ chặn trước khi đóng sự cố.",
@@ -654,7 +654,7 @@ def _trim_system_payload_for_v4(payload: dict, context: dict) -> dict:
             collected_epoch = None
 
     if not is_v42 and not is_v43:
-        # Legacy v4.0 / v4.1 behavior preserved byte-for-byte for archive replay fingerprint compatibility (#29..#33)
+        # Preserve the request format for 4.0 and 4.1 archives.
         keep_always = []
         recent_pool = []
         for ev in events:
@@ -714,14 +714,14 @@ def _trim_system_payload_for_v4(payload: dict, context: dict) -> dict:
             # Keep the scoped counts, including any problems carried into the window.
             ev_stats.pop("outside_window_excluded_occurrences", None)
         if context.get("report_style") == NARRATIVE_V43_STYLE and isinstance(ev_stats.get("duration_summary"), dict):
-            # Freeze v4.3 user_prompt JSON keys so archived runs #36..#37 keep exact SHA-256 prompt replay fingerprints
+            # Key order affects the archived 4.3 request hash.
             ds_legacy = {
                 k: v for k, v in ev_stats["duration_summary"].items()
                 if k in ("max_duration_seconds", "min_duration_seconds", "total_duration_seconds", "with_duration_count")
             }
             ev_stats["duration_summary"] = ds_legacy
         elif context.get("report_style") == NARRATIVE_V44_STYLE and isinstance(ev_stats.get("duration_summary"), dict):
-            # Freeze v4.4 user_prompt JSON keys so archived runs #39..#47 keep exact SHA-256 prompt replay fingerprints
+            # Key order affects the archived 4.4 request hash.
             ds_raw = ev_stats["duration_summary"]
             v44_host_keys = (
                 "total_in_window", "with_duration_count", "without_duration_count",
@@ -827,7 +827,7 @@ def _trim_system_payload_for_v4(payload: dict, context: dict) -> dict:
 
         return payload
 
-    # === v4.2 FROZEN SCOPING (PRESERVED FOR ARCHIVE REPLAY FINGERPRINT #34..#35) ===
+    # Preserve the 4.2 scope rules when replaying archived requests.
     keep_always = []
     unmapped_open = []
     recent_pool = []
@@ -2124,7 +2124,7 @@ def _check_v44_system_relational(
     is_recommendation: bool = False,
     skip_s3b: bool = False,
 ):
-    """Entity-bound relational validation for System v4.4: binds counts/durations to exact host/scope (P0.6, P0.7)."""
+    """Validate event counts and durations against the selected host and scope."""
     if not text or is_recommendation:
         return
     clauses = [c.strip() for c in re.split(r"(?:(?<!\d)\.(?!\d)|[!?;\n])+", text) if c.strip()]
@@ -3307,7 +3307,7 @@ def _collect_incident_facts_for_v44(context: dict, index: dict) -> dict:
             f_sc = f.get("samples")
             if isinstance(f_sc, int):
                 from_sample_counts.add(f_sc)
-                # Infer exact failed-step count for binary 0/1 web.test.fail when during_breakdown isn't stored (e.g. replay #38)
+                # Derive failed samples from binary web.test.fail if during_breakdown is absent.
                 if k.startswith("web.test.fail[") and f_sc > 0:
                     fmin, fmax, favg = f.get("min"), f.get("max"), f.get("avg")
                     if fmin == 0 and fmax == 1 and isinstance(favg, (int, float)):
@@ -3437,7 +3437,7 @@ def _check_v44_incident_relational(
                             "message": f"Thời lượng sự cố nêu ({m.group(1)} {m.group(2)}) không khớp thời lượng thực tế ({int(dur_main) if dur_main is not None else 'chưa đóng'} giây).",
                         })
 
-            # I2a: Reject "chỉ có duy nhất 1/một mẫu ... lỗi" when actual abnormal_samples >= 2 (catches #38!)
+            # A single failed sample contradicts an observed count of two or more.
             if max_abn >= 2 and _INC_ONLY_ONE_ERR_SAMPLE_RE.search(clause):
                 errors.append({
                     "category": "semantic",
@@ -3445,7 +3445,7 @@ def _check_v44_incident_relational(
                     "message": f"Sai số lượng mẫu lỗi: văn bản nêu chỉ có duy nhất 1 mẫu lỗi nhưng dữ kiện ghi nhận {max_abn} mẫu bất thường.",
                 })
 
-            # I2b: Reject bogus sample count ("Có 50 mẫu HTTP trong sự cố" when actual samples=3!)
+            # Compare the reported sample count with the observed total.
             if sample_all:
                 sum_samples = sum(sample_all)
                 for m in _INC_SAMPLE_NUM_RE.finditer(clause):
@@ -3462,7 +3462,7 @@ def _check_v44_incident_relational(
                             "message": f"Số lượng mẫu đo nêu ({claimed_sc} mẫu) không khớp dữ kiện sự cố (mẫu trong sự cố: {sorted(from_samples)}).",
                         })
 
-            # I3: Absent-metric observation guard & hallucinated % guard (catches "RAM là 99%" & #38 "RAM ổn định / không có dữ liệu trước sự cố"!)
+            # Check metric availability before validating percentages.
             for fam, lbl, pat in _ABSENT_METRIC_PROBES:
                 if not pat.search(clause):
                     continue
@@ -3991,7 +3991,7 @@ def validate_v4_result(result: dict, context: dict, index: dict) -> dict:
             raise ValueError(summary_msg)
         return cleaned
 
-    # Legacy v4.0: preserve exact behavior for historical runs #26..#30 so recheck never drifts
+    # Preserve validation semantics for archived 4.0 reports.
     issues = diagnose_v4_result(result, context, index, strict_v41=False, strict_v42=False, strict_v43=False, strict_v44=False, strict_v45=False)
     if issues:
         raise ValueError(issues[0]["message"])

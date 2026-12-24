@@ -1119,7 +1119,7 @@ def build_system_window_analytics(
             "window_end_ts": st.get("window_end_ts", end_ts),
         }
 
-    # Aggregate data coverage / missing-sample gaps with EXACT intersection vs single-series max (P1.1)
+    # Distinguish gaps shared by all series from the longest gap in one series.
     all_stats = [
         (hname, ms)
         for hname, hdata in host_analytics.items()
@@ -1323,7 +1323,7 @@ def compact_system_analytics_for_llm(analytics: dict) -> dict:
 
 
 def classify_incident_scenario(event: dict | None, triggers: list[dict] | None = None) -> str:
-    """Identify neutral investigation category — NEVER assume plain HTTP unavailable is a DoS attack (P0.3)."""
+    """Classify incidents without inferring an attack from HTTP unavailability alone."""
     tags = {t.get("tag"): str(t.get("value", "")).lower() for t in ((event or {}).get("tags") or [])}
     if tags.get("scenario") in ("dos", "rdp", "defender"):
         return tags["scenario"]
@@ -1459,7 +1459,7 @@ def select_contextual_incident_items(snapshot: dict, host_ids: list[str], scenar
 
 
 def compute_incident_sample_breakdown(key: str, rows: list[dict]) -> dict:
-    """Deterministically count normal vs abnormal samples for incident metrics with known semantics (P0.1)."""
+    """Count normal and abnormal samples for metrics with known semantics."""
     pts: list[tuple[int, float]] = []
     for r in rows or []:
         try:
@@ -1570,7 +1570,7 @@ def collect_v3_actions_classified(
             r_copy["_relation"] = "prior_escalation_wave"
             by_id[aid] = r_copy
 
-    # Always pull any undo whose target_action_id is in the matched set (fixes dropped UNDO-2306-9F0D!)
+    # Include undo operations that reference a matched action.
     included_ids = set(by_id.keys())
     for hr in host_rows:
         aid = hr["action_id"]
@@ -1615,7 +1615,7 @@ def collect_v3_actions_classified(
 
 
 def detect_closure_mode(event: dict, triggers: list[dict], recovery_time: int | None) -> dict:
-    """Explicitly reconcile Zabbix event closure metadata with trigger config (P0.5)."""
+    """Compare event closure metadata with the trigger configuration."""
     trig = triggers[0] if triggers else {}
     rec_mode = str(trig.get("recovery_mode", "0"))
     manual_allowed = str(trig.get("manual_close", "0")) == "1"
